@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/dashboard/dashboard_screen.dart';
+import '../theme/ovolo_colors.dart';
+import '../theme/ovolo_typography.dart';
 import 'app_dependencies.dart';
 
 /// The shared top-level destinations, in navigation order.
@@ -46,7 +49,10 @@ class _AppShellState extends State<AppShell> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_destination.label),
+          title: Text(isDashboard ? 'Αρχική' : _destination.label),
+          backgroundColor: isDashboard ? OvoloColors.surface : null,
+          toolbarHeight: isDashboard ? 48 : null,
+          titleTextStyle: isDashboard ? OvoloTypography.heading : null,
           leading: isDashboard
               ? null
               : BackButton(onPressed: () => _select(AppDestination.dashboard)),
@@ -71,8 +77,9 @@ class _AppShellState extends State<AppShell> {
   // Replace each placeholder here with the corresponding feature widget.
   // Pass the required repositories from widget.dependencies into its constructor.
   Widget _buildDestination(AppDestination destination) => switch (destination) {
-    AppDestination.dashboard => const _DestinationPlaceholder(
-      AppDestination.dashboard,
+    AppDestination.dashboard => DashboardScreen(
+      key: const ValueKey(AppDestination.dashboard),
+      dependencies: widget.dependencies,
     ),
     AppDestination.expenses => const _DestinationPlaceholder(
       AppDestination.expenses,
