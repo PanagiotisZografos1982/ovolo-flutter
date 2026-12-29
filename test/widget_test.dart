@@ -1,35 +1,78 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:ovolo/main.dart';
 import 'package:ovolo/core/app/app_dependencies.dart';
+import 'package:ovolo/core/app/app_shell.dart';
+import 'package:ovolo/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   sqfliteFfiInit();
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+
+  Future<void> select(WidgetTester tester, AppDestination destination) async {
+    await tester.tap(
+      find.widgetWithText(NavigationDestination, destination.label),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  void expectDestination(WidgetTester tester, AppDestination destination) {
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, destination.index);
+    expect(find.byKey(ValueKey(destination)), findsOneWidget);
+    expect(find.text('${destination.label} placeholder'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, destination.label), findsOneWidget);
+  }
+
+  testWidgets('renders the Ovolo shell with Dashboard selected', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).title, 'Ovolo');
+    expectDestination(tester, AppDestination.dashboard);
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
   });
+
+  testWidgets('selects every destination and displays its placeholder', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    for (final destination in AppDestination.values.reversed) {
+      await select(tester, destination);
+      expectDestination(tester, destination);
+      for (final other in AppDestination.values.where(
+        (value) => value != destination,
+      )) {
+        expect(find.byKey(ValueKey(other)), findsNothing);
+      }
+    }
+  });
+
+  testWidgets('system back returns to Dashboard from each other destination', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    for (final destination in AppDestination.values.skip(1)) {
+      await select(tester, destination);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expectDestination(tester, AppDestination.dashboard);
+    }
+    expect(
+      tester.widget<PopScope<Object?>>(find.byType(PopScope<Object?>)).canPop,
+      isTrue,
+    );
+  });
+
+  testWidgets('visible back button returns to Dashboard', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await select(tester, AppDestination.addExpense);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expectDestination(tester, AppDestination.dashboard);
+    expect(find.byType(BackButton), findsNothing);
+  });
+
   testWidgets('startup passes initialized dependencies to the normal app', (
     tester,
   ) async {
@@ -50,11 +93,22 @@ void main() {
     expect(calls, 1);
     expect((app as MyApp).dependencies, same(deps));
     await tester.pumpWidget(app);
-    expect(find.text('0'), findsOneWidget);
+    expectDestination(tester, AppDestination.dashboard);
+    expect(
+      tester.widget<AppShell>(find.byType(AppShell)).dependencies,
+      same(deps),
+    );
+    await select(tester, AppDestination.expenses);
+    await select(tester, AppDestination.habits);
+    expect(
+      tester.widget<AppShell>(find.byType(AppShell)).dependencies,
+      same(deps),
+    );
+    expect(calls, 1);
     expect(find.textContaining('Unable to start Ovolo'), findsNothing);
   });
 
-  testWidgets('startup failure displays an error instead of the counter', (
+  testWidgets('startup failure displays an error instead of the shell', (
     tester,
   ) async {
     final failure = StateError('Simulated database failure');
@@ -64,6 +118,6 @@ void main() {
     expect(tester.takeException(), same(failure));
     await tester.pumpWidget(app);
     expect(find.textContaining('Unable to start Ovolo'), findsOneWidget);
-    expect(find.byType(MyHomePage), findsNothing);
+    expect(find.byType(AppShell), findsNothing);
   });
 }
