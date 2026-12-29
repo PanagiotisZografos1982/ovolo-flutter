@@ -5,6 +5,7 @@ import '../../core/theme/ovolo_colors.dart';
 import '../../core/theme/ovolo_typography.dart';
 import '../../core/widgets/ovolo_button.dart';
 import '../dashboard/dashboard_data.dart';
+import '../insights/spending_insights_card.dart';
 import 'gamification_engine.dart';
 
 class MonthlyOverviewScreen extends StatefulWidget {
@@ -77,6 +78,19 @@ class _MonthlyOverviewScreenState extends State<MonthlyOverviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Μηνιαία σύνοψη'),
+        actions: [
+          IconButton(
+            tooltip: 'Ανανέωση σύνοψης',
+            icon: const Icon(Icons.refresh),
+            onPressed: _result == null
+                ? null
+                : () {
+                    setState(() {
+                      _result = _load();
+                    });
+                  },
+          ),
+        ],
         titleTextStyle: OvoloTypography.heading,
         backgroundColor: OvoloColors.surface,
         toolbarHeight: 48,
@@ -242,6 +256,8 @@ class _OverviewContent extends StatelessWidget {
               color: OvoloColors.textSecondary,
             ),
           ),
+        const SizedBox(height: 16),
+        SpendingInsightsCard(insights: result.insights),
       ],
     );
   }

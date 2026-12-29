@@ -32,6 +32,7 @@ final class DashboardData {
     required List<Budget> budgets,
   }) {
     final monthlySpending = <String, int>{};
+    final monthlyCounts = <String, int>{};
     var total = 0;
     for (final expense in expenses) {
       if (expense.date.year != month.year ||
@@ -39,6 +40,11 @@ final class DashboardData {
         continue;
       }
       total += expense.amountCents;
+      monthlyCounts.update(
+        expense.categoryId,
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
       monthlySpending.update(
         expense.categoryId,
         (value) => value + expense.amountCents,
@@ -46,6 +52,12 @@ final class DashboardData {
       );
     }
     spentCents = total;
+    spendingByCategory = Map.unmodifiable(monthlySpending);
+    purchaseCountByCategory = Map.unmodifiable(monthlyCounts);
+    monthlyExpenseCount = monthlyCounts.values.fold(
+      0,
+      (total, count) => total + count,
+    );
     final monthlyBudgets = budgets.where(
       (b) => b.year == month.year && b.month == month.month,
     );
@@ -71,6 +83,9 @@ final class DashboardData {
 
   final DateTime month;
   late final int spentCents;
+  late final Map<String, int> spendingByCategory;
+  late final Map<String, int> purchaseCountByCategory;
+  late final int monthlyExpenseCount;
   late final Budget? totalBudget;
   late final List<({ExpenseCategory category, BudgetProgress progress})>
   categoryBudgets;

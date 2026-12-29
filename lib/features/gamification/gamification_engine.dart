@@ -1,6 +1,7 @@
 import '../../core/models/budget.dart';
 import '../../core/models/expense.dart';
 import '../dashboard/dashboard_data.dart';
+import '../insights/spending_insights.dart';
 
 enum Achievement { steady, consistent }
 
@@ -44,29 +45,18 @@ final class MonthlyOverview {
         Achievement.consistent,
     });
 
-    final previous = DateTime(month.year, month.month - 1);
-    final hasCurrentExpenses = expenses.any(
-      (expense) => _inMonth(expense, month),
+    final previous = DashboardData(
+      month: DateTime(month.year, month.month - 1),
+      expenses: expenses,
+      budgets: const [],
     );
-    final hasPreviousExpenses = expenses.any(
-      (expense) => _inMonth(expense, previous),
+    insights = SpendingInsights.calculate(
+      current: dashboard,
+      previous: previous,
+      isCompleted: isCompleted,
     );
-    // Compare completed months only, with actual expense records on both sides.
-    // Missing records do not establish that spending was zero.
-    if (isCompleted && hasCurrentExpenses && hasPreviousExpenses) {
-      final previousData = DashboardData(
-        month: previous,
-        expenses: expenses,
-        budgets: const [],
-      );
-      comparisonPercent =
-          (dashboard.spentCents - previousData.spentCents) /
-          previousData.spentCents *
-          100;
-    } else {
-      comparisonPercent = null;
-    }
-    hasExpenses = hasCurrentExpenses;
+    comparisonPercent = insights.comparisonPercent;
+    hasExpenses = dashboard.monthlyExpenseCount > 0;
   }
 
   final DateTime month;
@@ -78,10 +68,8 @@ final class MonthlyOverview {
   late final Set<Achievement> badges;
   late final double? comparisonPercent;
   late final bool hasExpenses;
+  late final SpendingInsights insights;
 
   double get goalProgress =>
       configuredGoals == 0 ? 0 : respectedGoals / configuredGoals;
-
-  static bool _inMonth(Expense expense, DateTime month) =>
-      expense.date.year == month.year && expense.date.month == month.month;
 }
