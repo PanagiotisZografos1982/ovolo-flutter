@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/budgets/budgets_screen.dart';
 import '../../features/dashboard/dashboard_screen.dart';
+import '../../features/gamification/monthly_overview_screen.dart';
 import '../theme/ovolo_colors.dart';
 import '../theme/ovolo_typography.dart';
 import 'app_dependencies.dart';
@@ -60,6 +61,21 @@ class _AppShellState extends State<AppShell> {
                 : _destination.label,
           ),
           backgroundColor: usesFigmaHeader ? OvoloColors.surface : null,
+          actions: isDashboard
+              ? [
+                  IconButton(
+                    tooltip: 'Μηνιαία σύνοψη',
+                    icon: const Icon(Icons.emoji_events_outlined),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MonthlyOverviewScreen(
+                          dependencies: widget.dependencies,
+                        ),
+                      ),
+                    ),
+                  ),
+                ]
+              : null,
           toolbarHeight: usesFigmaHeader ? 48 : null,
           titleTextStyle: usesFigmaHeader ? OvoloTypography.heading : null,
           leading: isDashboard
