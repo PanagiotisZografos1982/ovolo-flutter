@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/budgets/budgets_screen.dart';
 import '../../features/dashboard/dashboard_screen.dart';
 import '../theme/ovolo_colors.dart';
 import '../theme/ovolo_typography.dart';
@@ -40,6 +41,8 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final isDashboard = _destination == AppDestination.dashboard;
+    final isBudgets = _destination == AppDestination.budgets;
+    final usesFigmaHeader = isDashboard || isBudgets;
     return PopScope<Object?>(
       canPop: isDashboard,
       onPopInvokedWithResult: (didPop, _) {
@@ -49,10 +52,16 @@ class _AppShellState extends State<AppShell> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(isDashboard ? 'Αρχική' : _destination.label),
-          backgroundColor: isDashboard ? OvoloColors.surface : null,
-          toolbarHeight: isDashboard ? 48 : null,
-          titleTextStyle: isDashboard ? OvoloTypography.heading : null,
+          title: Text(
+            isDashboard
+                ? 'Αρχική'
+                : isBudgets
+                ? 'Όρια και κατηγορίες'
+                : _destination.label,
+          ),
+          backgroundColor: usesFigmaHeader ? OvoloColors.surface : null,
+          toolbarHeight: usesFigmaHeader ? 48 : null,
+          titleTextStyle: usesFigmaHeader ? OvoloTypography.heading : null,
           leading: isDashboard
               ? null
               : BackButton(onPressed: () => _select(AppDestination.dashboard)),
@@ -87,8 +96,9 @@ class _AppShellState extends State<AppShell> {
     AppDestination.addExpense => const _DestinationPlaceholder(
       AppDestination.addExpense,
     ),
-    AppDestination.budgets => const _DestinationPlaceholder(
-      AppDestination.budgets,
+    AppDestination.budgets => BudgetsScreen(
+      key: const ValueKey(AppDestination.budgets),
+      dependencies: widget.dependencies,
     ),
     AppDestination.habits => const _DestinationPlaceholder(
       AppDestination.habits,
