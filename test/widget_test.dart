@@ -19,8 +19,12 @@ void main() {
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(bar.selectedIndex, destination.index);
     expect(find.byKey(ValueKey(destination)), findsOneWidget);
-    expect(find.text('${destination.label} placeholder'), findsOneWidget);
-    expect(find.widgetWithText(AppBar, destination.label), findsOneWidget);
+    if (destination == AppDestination.dashboard) {
+      expect(find.widgetWithText(AppBar, 'Αρχική'), findsOneWidget);
+    } else {
+      expect(find.text('${destination.label} placeholder'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, destination.label), findsOneWidget);
+    }
   }
 
   testWidgets('renders the Ovolo shell with Dashboard selected', (
