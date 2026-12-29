@@ -21,6 +21,11 @@ void main() {
     expect(find.byKey(ValueKey(destination)), findsOneWidget);
     if (destination == AppDestination.dashboard) {
       expect(find.widgetWithText(AppBar, 'Αρχική'), findsOneWidget);
+    } else if (destination == AppDestination.budgets) {
+      expect(
+        find.widgetWithText(AppBar, 'Όρια και κατηγορίες'),
+        findsOneWidget,
+      );
     } else {
       expect(find.text('${destination.label} placeholder'), findsOneWidget);
       expect(find.widgetWithText(AppBar, destination.label), findsOneWidget);
