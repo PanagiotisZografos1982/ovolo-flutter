@@ -1,6 +1,6 @@
 # Ovolo
 
-A new Flutter project.
+A Flutter project.
 
 Resources:
 - [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
