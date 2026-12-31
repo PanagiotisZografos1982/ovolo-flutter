@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ovolo/core/app/app_dependencies.dart';
 import 'package:ovolo/core/app/app_shell.dart';
 import 'package:ovolo/features/expense_entry/widgets/new_expense_sheet.dart';
+import 'package:ovolo/features/expense_history/expense_history_screen.dart';
 import 'package:ovolo/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -22,6 +23,9 @@ void main() {
     expect(find.byKey(ValueKey(destination)), findsOneWidget);
     if (destination == AppDestination.dashboard) {
       expect(find.widgetWithText(AppBar, 'Αρχική'), findsOneWidget);
+    } else if (destination == AppDestination.expenses) {
+      expect(find.widgetWithText(AppBar, 'Ιστορικό'), findsOneWidget);
+      expect(find.byType(ExpenseHistoryScreen), findsOneWidget);
     } else if (destination == AppDestination.budgets) {
       expect(
         find.widgetWithText(AppBar, 'Όρια και κατηγορίες'),
@@ -111,6 +115,15 @@ void main() {
       tester.widget<AppShell>(find.byType(AppShell)).dependencies,
       same(deps),
     );
+    // The history also reads the database, so the Dashboard must finish first.
+    final loaded = find.text('Δεν υπάρχουν καταχωρημένα έξοδα.');
+    await tester.runAsync(() async {
+      for (var i = 0; i < 100 && loaded.evaluate().isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
+    });
+    expect(loaded, findsOneWidget);
     await select(tester, AppDestination.expenses);
     await select(tester, AppDestination.habits);
     expect(
