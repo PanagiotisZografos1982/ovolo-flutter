@@ -5,6 +5,7 @@ import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/expense_entry/expense_saver.dart';
 import '../../features/expense_entry/manual_entry_screen.dart';
 import '../../features/expense_entry/widgets/new_expense_sheet.dart';
+import '../../features/expense_history/expense_history_screen.dart';
 import '../../features/gamification/monthly_overview_screen.dart';
 import '../theme/ovolo_colors.dart';
 import '../theme/ovolo_typography.dart';
@@ -55,9 +56,11 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final isDashboard = _destination == AppDestination.dashboard;
+    final isExpenses = _destination == AppDestination.expenses;
     final isBudgets = _destination == AppDestination.budgets;
     final isAddExpense = _destination == AppDestination.addExpense;
-    final usesFigmaHeader = isDashboard || isBudgets || isAddExpense;
+    final usesFigmaHeader =
+        isDashboard || isExpenses || isBudgets || isAddExpense;
     return PopScope<Object?>(
       canPop: isDashboard,
       onPopInvokedWithResult: (didPop, _) {
@@ -70,6 +73,8 @@ class _AppShellState extends State<AppShell> {
           title: Text(
             isDashboard
                 ? 'Αρχική'
+                : isExpenses
+                ? 'Ιστορικό'
                 : isBudgets
                 ? 'Όρια και κατηγορίες'
                 : isAddExpense
@@ -122,8 +127,9 @@ class _AppShellState extends State<AppShell> {
       key: const ValueKey(AppDestination.dashboard),
       dependencies: widget.dependencies,
     ),
-    AppDestination.expenses => const _DestinationPlaceholder(
-      AppDestination.expenses,
+    AppDestination.expenses => ExpenseHistoryScreen(
+      key: const ValueKey(AppDestination.expenses),
+      dependencies: widget.dependencies,
     ),
     AppDestination.addExpense => _buildNewExpense(),
     AppDestination.budgets => BudgetsScreen(
