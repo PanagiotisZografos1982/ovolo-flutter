@@ -156,7 +156,7 @@ void main() {
     await start(tester);
     await openSheet(tester);
     expect(enabledTiles(), {
-      'Φωτογραφία': false,
+      'Φωτογραφία': true,
       'Φωνή': false,
       'Χειροκίνητα': true,
     });

@@ -7,6 +7,7 @@ import '../../features/expense_entry/manual_entry_screen.dart';
 import '../../features/expense_entry/widgets/new_expense_sheet.dart';
 import '../../features/expense_history/expense_history_screen.dart';
 import '../../features/gamification/monthly_overview_screen.dart';
+import '../../features/receipt_scan/receipt_entry_flow.dart';
 import '../theme/ovolo_colors.dart';
 import '../theme/ovolo_typography.dart';
 import 'app_dependencies.dart';
@@ -27,9 +28,12 @@ enum AppDestination {
 
 /// Hosts the main destinations using the application-owned dependencies.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.dependencies});
+  const AppShell({super.key, this.dependencies, this.receiptEntry});
 
   final AppDependencies? dependencies;
+
+  /// Defaults to the device camera and reader. Tests pass fake ones.
+  final ReceiptEntryFlow? receiptEntry;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -37,6 +41,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   AppDestination _destination = AppDestination.dashboard;
+  late final _receiptEntry = widget.receiptEntry ?? ReceiptEntryFlow();
 
   void _select(AppDestination destination) {
     if (_destination == destination) return;
@@ -50,6 +55,16 @@ class _AppShellState extends State<AppShell> {
     );
     if (!mounted || saved != true) return;
     // The Dashboard is created again, so it reads the new expense.
+    _select(AppDestination.dashboard);
+  }
+
+  Future<void> _openReceiptEntry(AppDependencies dependencies) async {
+    final saved = await _receiptEntry.open(
+      context,
+      saver: ExpenseSaver(insert: dependencies.expenses.insert),
+      loadExpenses: dependencies.expenses.getAll,
+    );
+    if (!mounted || !saved) return;
     _select(AppDestination.dashboard);
   }
 
@@ -149,7 +164,10 @@ class _AppShellState extends State<AppShell> {
       child: SingleChildScrollView(
         child: NewExpenseSheet(
           key: const ValueKey(AppDestination.addExpense),
-          // Photo and voice stay disabled until their screens are connected.
+          // Voice stays disabled until its screen is connected.
+          onPhoto: dependencies == null
+              ? null
+              : () => _openReceiptEntry(dependencies),
           onManual: dependencies == null
               ? null
               : () => _openManualEntry(dependencies),
