@@ -7,6 +7,7 @@ import '../../features/expense_entry/manual_entry_screen.dart';
 import '../../features/expense_entry/widgets/new_expense_sheet.dart';
 import '../../features/expense_history/expense_history_screen.dart';
 import '../../features/gamification/monthly_overview_screen.dart';
+import '../../features/privacy/data_privacy_screen.dart';
 import '../../features/receipt_scan/receipt_entry_flow.dart';
 import '../theme/ovolo_colors.dart';
 import '../theme/ovolo_typography.dart';
@@ -43,6 +44,23 @@ class _AppShellState extends State<AppShell> {
   AppDestination _destination = AppDestination.dashboard;
   late final _receiptEntry = widget.receiptEntry ?? ReceiptEntryFlow();
 
+  // A new value creates the Dashboard again, so it reads the database again.
+  int _dashboardVersion = 0;
+
+  void _openDataPrivacy(AppDependencies dependencies) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DataPrivacyScreen(
+          loadExpenses: dependencies.expenses.getAll,
+          deleteAllData: () async {
+            await dependencies.deleteAllData();
+            if (mounted) setState(() => _dashboardVersion++);
+          },
+        ),
+      ),
+    );
+  }
+
   void _select(AppDestination destination) {
     if (_destination == destination) return;
     setState(() => _destination = destination);
@@ -70,6 +88,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final dependencies = widget.dependencies;
     final isDashboard = _destination == AppDestination.dashboard;
     final isExpenses = _destination == AppDestination.expenses;
     final isBudgets = _destination == AppDestination.budgets;
@@ -110,6 +129,14 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ),
                   ),
+                  // Moves to the Settings screen when that exists.
+                  IconButton(
+                    tooltip: 'Δεδομένα και απόρρητο',
+                    icon: const Icon(Icons.privacy_tip_outlined),
+                    onPressed: dependencies == null
+                        ? null
+                        : () => _openDataPrivacy(dependencies),
+                  ),
                 ]
               : null,
           toolbarHeight: usesFigmaHeader ? 48 : null,
@@ -138,9 +165,12 @@ class _AppShellState extends State<AppShell> {
   // Replace each placeholder here with the corresponding feature widget.
   // Pass the required repositories from widget.dependencies into its constructor.
   Widget _buildDestination(AppDestination destination) => switch (destination) {
-    AppDestination.dashboard => DashboardScreen(
-      key: const ValueKey(AppDestination.dashboard),
-      dependencies: widget.dependencies,
+    AppDestination.dashboard => KeyedSubtree(
+      key: ValueKey(_dashboardVersion),
+      child: DashboardScreen(
+        key: const ValueKey(AppDestination.dashboard),
+        dependencies: widget.dependencies,
+      ),
     ),
     AppDestination.expenses => ExpenseHistoryScreen(
       key: const ValueKey(AppDestination.expenses),
