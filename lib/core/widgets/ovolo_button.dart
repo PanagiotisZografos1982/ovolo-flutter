@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/ovolo_colors.dart';
 import '../theme/ovolo_typography.dart';
 
-enum OvoloButtonType { primary, secondary, text }
+enum OvoloButtonType { primary, secondary, text, danger }
 
 class OvoloButton extends StatelessWidget {
   const OvoloButton({
@@ -22,6 +22,7 @@ class OvoloButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = type == OvoloButtonType.primary;
+    final danger = type == OvoloButtonType.danger;
     return TextButton(
       onPressed: onPressed,
       style: ButtonStyle(
@@ -33,6 +34,8 @@ class OvoloButton extends StatelessWidget {
           if (states.contains(WidgetState.pressed)) {
             return primary
                 ? OvoloColors.primaryPressed
+                : danger
+                ? OvoloColors.dangerBackground
                 : OvoloColors.primaryTint;
           }
           return primary ? OvoloColors.primary : Colors.transparent;
@@ -41,14 +44,20 @@ class OvoloButton extends StatelessWidget {
           if (states.contains(WidgetState.disabled)) {
             return OvoloColors.disabledText;
           }
+          if (danger) return OvoloColors.dangerText;
           return primary ? OvoloColors.onPrimary : OvoloColors.primary;
         }),
         side: WidgetStateProperty.resolveWith((states) {
-          if (type == OvoloButtonType.secondary &&
-              !states.contains(WidgetState.disabled)) {
-            return const BorderSide(color: OvoloColors.primary, width: 1);
-          }
-          return BorderSide.none;
+          if (states.contains(WidgetState.disabled)) return BorderSide.none;
+          return switch (type) {
+            OvoloButtonType.secondary => const BorderSide(
+              color: OvoloColors.primary,
+            ),
+            OvoloButtonType.danger => const BorderSide(
+              color: OvoloColors.danger,
+            ),
+            _ => BorderSide.none,
+          };
         }),
         shape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(

@@ -75,6 +75,13 @@ void main() {
       OvoloColors.primary,
       BorderSide.none,
     ),
+    (
+      OvoloButtonType.danger,
+      Colors.transparent,
+      OvoloColors.dangerBackground,
+      OvoloColors.dangerText,
+      const BorderSide(color: OvoloColors.danger),
+    ),
   ]) {
     testWidgets('$type default, held press and release', (tester) async {
       var taps = 0;

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -17,13 +18,36 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.hci77.ovolo/files")
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "com.hci77.ovolo/files")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "saveText" -> askWhereToSave(call, result)
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(messenger, "com.hci77.ovolo/settings")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openAppSettings" -> openAppSettings(result)
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** Opens this app's page in the device settings, where permissions are. */
+    private fun openAppSettings(result: MethodChannel.Result) {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null),
+                ),
+            )
+            result.success(null)
+        } catch (error: ActivityNotFoundException) {
+            result.error("unavailable", error.message, null)
+        }
     }
 
     /** Opens Android's own save window, which needs no storage permission. */
