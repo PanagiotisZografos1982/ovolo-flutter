@@ -396,14 +396,28 @@ void main() {
     });
   });
 
-  testWidgets('the total opens the monthly overview', (tester) async {
+  testWidgets('the total opens the overview of the current month', (
+    tester,
+  ) async {
     await mount(tester, load: loadSample);
     await tester.pumpAndSettle();
     await tap(tester, card);
 
     expect(find.byType(MonthlyOverviewScreen), findsOneWidget);
-    // The overview always starts at the previous month.
-    expect(find.text('Μάιος 2026'), findsOneWidget);
+    expect(find.text('Ιούνιος 2026'), findsOneWidget);
+  });
+
+  testWidgets('the total opens the overview of the selected past month', (
+    tester,
+  ) async {
+    await mount(tester, load: loadSample);
+    await tester.pumpAndSettle();
+    await tap(tester, previousMonth);
+    await tap(tester, previousMonth);
+    await tap(tester, card);
+
+    expect(find.byType(MonthlyOverviewScreen), findsOneWidget);
+    expect(find.text('Απρίλιος 2026'), findsOneWidget);
   });
 
   group('layout', () {

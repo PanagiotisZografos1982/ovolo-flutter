@@ -138,6 +138,7 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
         builder: (_) => MonthlyOverviewScreen(
           dependencies: widget.dependencies,
           now: widget.now,
+          initialMonth: _month,
         ),
       ),
     );

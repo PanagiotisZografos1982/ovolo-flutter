@@ -13,11 +13,16 @@ class MonthlyOverviewScreen extends StatefulWidget {
     super.key,
     required this.dependencies,
     this.now,
+    this.initialMonth,
     this.loadOverview,
   });
 
   final AppDependencies? dependencies;
   final DateTime? now;
+
+  /// The month shown first. Defaults to the previous month.
+  final DateTime? initialMonth;
+
   final Future<MonthlyOverview> Function(DateTime month, DateTime now)?
   loadOverview;
 
@@ -34,7 +39,10 @@ class _MonthlyOverviewScreenState extends State<MonthlyOverviewScreen> {
   void initState() {
     super.initState();
     _now = widget.now ?? DateTime.now();
-    _month = DateTime(_now.year, _now.month - 1);
+    final initial = widget.initialMonth;
+    _month = initial == null
+        ? DateTime(_now.year, _now.month - 1)
+        : DateTime(initial.year, initial.month);
     if (_month.year < 1) _month = DateTime(1, 1);
     _result = _load();
   }
