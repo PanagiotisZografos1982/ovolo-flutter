@@ -26,6 +26,13 @@ final class AppDependencies {
     return AppDependencies._(owner);
   }
 
+  /// Deletes every stored record, or nothing when any part fails.
+  Future<void> deleteAllData() => _owner.database.transaction((txn) async {
+    for (final table in const ['expenses', 'budgets', 'place_rules']) {
+      await txn.delete(table);
+    }
+  });
+
   /// Call when all consumers have finished using the repositories.
   Future<void> close() => _closing ??= _owner.close();
 }

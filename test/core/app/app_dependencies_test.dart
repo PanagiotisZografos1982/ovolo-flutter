@@ -77,6 +77,72 @@ void main() {
     expect(deps.placeRules, same(places));
   });
 
+  group('deleteAllData', () {
+    Future<Database> openRaw(String path) async {
+      final db = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      addTearDown(db.close);
+      return db;
+    }
+
+    Future<String> tempPath() async {
+      final directory = await Directory.systemTemp.createTemp('ovolo_delete_');
+      addTearDown(() => directory.delete(recursive: true));
+      return p.join(directory.path, 'ovolo.db');
+    }
+
+    test('empties every table and the app can store again', () async {
+      final path = await tempPath();
+      final deps = await open(path);
+      await insertRecords(deps);
+      final raw = await openRaw(path);
+      // Reads the real tables, so a new one cannot be forgotten here.
+      final tables = await raw.rawQuery('''
+        SELECT name FROM sqlite_master
+        WHERE type = 'table' AND name NOT GLOB 'sqlite_*'
+      ''');
+      for (final table in tables) {
+        expect(
+          await raw.query('${table['name']}'),
+          isNotEmpty,
+          reason: '$table',
+        );
+      }
+
+      await deps.deleteAllData();
+
+      for (final table in tables) {
+        expect(await raw.query('${table['name']}'), isEmpty, reason: '$table');
+      }
+      await insertRecords(deps);
+      await checkRecords(deps);
+      await raw.close();
+      await deps.close();
+    });
+
+    test('keeps everything when one table fails', () async {
+      final path = await tempPath();
+      final deps = await open(path);
+      await insertRecords(deps);
+      final raw = await openRaw(path);
+      await raw.execute('''
+        CREATE TRIGGER block BEFORE DELETE ON place_rules
+        BEGIN SELECT RAISE(ABORT, 'blocked'); END
+      ''');
+
+      await expectLater(
+        deps.deleteAllData(),
+        throwsA(isA<DatabaseException>()),
+      );
+
+      await checkRecords(deps);
+      await raw.close();
+      await deps.close();
+    });
+  });
+
   test('close is idempotent and closes all repository access', () async {
     final deps = await open();
     final closing = deps.close();
