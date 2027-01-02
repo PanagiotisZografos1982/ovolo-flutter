@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ovolo/core/app/app_dependencies.dart';
 import 'package:ovolo/core/app/app_shell.dart';
+import 'package:ovolo/features/expense_entry/widgets/new_expense_sheet.dart';
 import 'package:ovolo/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -26,6 +27,9 @@ void main() {
         find.widgetWithText(AppBar, 'Όρια και κατηγορίες'),
         findsOneWidget,
       );
+    } else if (destination == AppDestination.addExpense) {
+      expect(find.widgetWithText(AppBar, 'Καταχώρηση'), findsOneWidget);
+      expect(find.byType(NewExpenseSheet), findsOneWidget);
     } else {
       expect(find.text('${destination.label} placeholder'), findsOneWidget);
       expect(find.widgetWithText(AppBar, destination.label), findsOneWidget);

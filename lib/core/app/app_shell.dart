@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/budgets/budgets_screen.dart';
 import '../../features/dashboard/dashboard_screen.dart';
+import '../../features/expense_entry/expense_saver.dart';
+import '../../features/expense_entry/manual_entry_screen.dart';
+import '../../features/expense_entry/widgets/new_expense_sheet.dart';
 import '../../features/gamification/monthly_overview_screen.dart';
 import '../theme/ovolo_colors.dart';
 import '../theme/ovolo_typography.dart';
@@ -39,11 +42,22 @@ class _AppShellState extends State<AppShell> {
     setState(() => _destination = destination);
   }
 
+  Future<void> _openManualEntry(AppDependencies dependencies) async {
+    final saver = ExpenseSaver(insert: dependencies.expenses.insert);
+    final saved = await Navigator.of(context).push(
+      MaterialPageRoute<bool>(builder: (_) => ManualEntryScreen(saver: saver)),
+    );
+    if (!mounted || saved != true) return;
+    // The Dashboard is created again, so it reads the new expense.
+    _select(AppDestination.dashboard);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDashboard = _destination == AppDestination.dashboard;
     final isBudgets = _destination == AppDestination.budgets;
-    final usesFigmaHeader = isDashboard || isBudgets;
+    final isAddExpense = _destination == AppDestination.addExpense;
+    final usesFigmaHeader = isDashboard || isBudgets || isAddExpense;
     return PopScope<Object?>(
       canPop: isDashboard,
       onPopInvokedWithResult: (didPop, _) {
@@ -58,6 +72,8 @@ class _AppShellState extends State<AppShell> {
                 ? 'Αρχική'
                 : isBudgets
                 ? 'Όρια και κατηγορίες'
+                : isAddExpense
+                ? 'Καταχώρηση'
                 : _destination.label,
           ),
           backgroundColor: usesFigmaHeader ? OvoloColors.surface : null,
@@ -109,9 +125,7 @@ class _AppShellState extends State<AppShell> {
     AppDestination.expenses => const _DestinationPlaceholder(
       AppDestination.expenses,
     ),
-    AppDestination.addExpense => const _DestinationPlaceholder(
-      AppDestination.addExpense,
-    ),
+    AppDestination.addExpense => _buildNewExpense(),
     AppDestination.budgets => BudgetsScreen(
       key: const ValueKey(AppDestination.budgets),
       dependencies: widget.dependencies,
@@ -120,6 +134,24 @@ class _AppShellState extends State<AppShell> {
       AppDestination.habits,
     ),
   };
+
+  // Stays at the bottom and scrolls when it is taller than the body.
+  Widget _buildNewExpense() {
+    final dependencies = widget.dependencies;
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: SingleChildScrollView(
+        child: NewExpenseSheet(
+          key: const ValueKey(AppDestination.addExpense),
+          // Photo and voice stay disabled until their screens are connected.
+          onManual: dependencies == null
+              ? null
+              : () => _openManualEntry(dependencies),
+          onCancel: () => _select(AppDestination.dashboard),
+        ),
+      ),
+    );
+  }
 }
 
 class _DestinationPlaceholder extends StatelessWidget {
