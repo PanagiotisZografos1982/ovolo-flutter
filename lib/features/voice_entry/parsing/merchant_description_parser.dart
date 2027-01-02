@@ -11,12 +11,18 @@ const _merchantAliases = <String, List<String>>{
   'mikel': ['Mikel', 'Mikel Coffee', 'Μίκελ'],
   'lidl': ['Lidl', 'Λιντλ'],
   'sklavenitis': ['Σκλαβενίτης', 'Σκλαβενίτη'],
-  'ab': ['ΑΒ Βασιλόπουλος', 'ΑΒ Βασιλόπουλο', 'ΑΒ Βασιλόπουλου'],
+  'ab': [
+    'ΑΒ Βασιλόπουλος',
+    'ΑΒ Βασιλόπουλο',
+    'ΑΒ Βασιλόπουλου',
+    'Βασιλόπουλος',
+    'Βασιλόπουλο',
+  ],
   'alphamega': ['Αλφαμέγα', 'Alphamega'],
   'gregorys': ['Γρηγόρης', 'Γρηγόρη'],
   'public': ['Public', 'Πάμπλικ'],
   'jumbo': ['Jumbo', 'Τζάμπο'],
-  'kotsovolos': ['Κωτσόβολος', 'Κωτσόβολο'],
+  'kotsovolos': ['Κωτσόβολος', 'Κωτσόβολο', 'Κοτσόβολος', 'Κοτσόβολο'],
   'eko': ['ΕΚΟ'],
   'cosmote': ['Cosmote'],
   'dei': ['ΔΕΗ'],
@@ -40,6 +46,26 @@ const _descriptionCues = {
   'παρηγγειλα',
   'παραγγειλα',
   'παραγγειλαμε',
+};
+
+/// Verbs that introduce a purchase only together with one of these words.
+/// On their own they are too general, as in "έκανα λάθος".
+const _limitedDescriptionCues = {
+  'εβαλα': {'βενζινη', 'πετρελαιο', 'αεριο', 'καυσιμα'},
+  'εκανα': {'ψωνια', 'αγορεσ'},
+};
+
+/// Store names that are also common surnames.
+const _surnameStores = {'βασιλοπουλοσ', 'βασιλοπουλο'};
+
+/// Words that can come directly before such a store name.
+const _surnameStoreIntroductions = {
+  ..._storeIntroductions,
+  ..._storeMarkers,
+  'ο',
+  'και',
+  'μαρκετ',
+  'σουπερμαρκετ',
 };
 
 const _storeMarkers = {'καταστημα', 'μαγαζι', 'επιχειρηση'};
@@ -268,11 +294,14 @@ ParsedField<String> parseExpenseDescription(String source) {
   final candidates = <String, ParsedCandidate<String>>{};
 
   for (var position = 0; position < tokens.length; position++) {
-    if (!_descriptionCues.contains(tokens[position].normalized)) {
+    final start = position + 1;
+    final cue = tokens[position].normalized;
+    final next = start < tokens.length ? tokens[start].normalized : null;
+
+    if (!_descriptionCues.contains(cue) &&
+        !(_limitedDescriptionCues[cue]?.contains(next) ?? false)) {
       continue;
     }
-
-    final start = position + 1;
 
     if (start >= tokens.length) continue;
 
@@ -310,10 +339,25 @@ ParsedField<String> parseExpenseDescription(String source) {
   return _result(candidates.values);
 }
 
+/// Whether the token is a surname shared with a store but is introduced like
+/// a person, as in "στον κύριο Βασιλόπουλο".
+bool isPersonNotStore(List<GreekToken> tokens, int position) {
+  if (position < 1 || !_surnameStores.contains(tokens[position].normalized)) {
+    return false;
+  }
+
+  final previous = tokens[position - 1].normalized;
+
+  return _letter.hasMatch(previous) &&
+      !_surnameStoreIntroductions.contains(previous);
+}
+
 _MerchantMatch? _merchantAt(List<GreekToken> tokens, int position) {
   if (position < 0 || position >= tokens.length) {
     return null;
   }
+
+  if (isPersonNotStore(tokens, position)) return null;
 
   for (final rule in _merchantRules) {
     final end = position + rule.words.length;
