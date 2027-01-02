@@ -1,5 +1,6 @@
 import '../../../core/models/expense_category.dart';
 import 'greek_text.dart';
+import 'merchant_description_parser.dart' show isPersonNotStore;
 import 'parsed_field.dart';
 
 /// Explicit category evidence, using the existing catalog IDs.
@@ -40,6 +41,8 @@ const _categoryAliases = <String, List<String>>{
     'Σκλαβενίτη',
     'ΑΒ Βασιλόπουλος',
     'ΑΒ Βασιλόπουλο',
+    'Βασιλόπουλος',
+    'Βασιλόπουλο',
     'Αλφαμέγα',
   ],
   'food': [
@@ -112,6 +115,8 @@ ParsedField<String> parseExpenseCategory(String source) {
   final candidates = <String, ParsedCandidate<String>>{};
 
   for (var position = 0; position < tokens.length; position++) {
+    if (isPersonNotStore(tokens, position)) continue;
+
     for (final rule in _rules) {
       if (!ExpenseCategoryCatalog.containsId(rule.categoryId)) {
         continue;

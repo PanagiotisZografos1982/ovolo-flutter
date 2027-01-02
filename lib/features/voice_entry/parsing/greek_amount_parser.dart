@@ -37,6 +37,7 @@ const _foreignWords = {
 const _multipliers = {'k', 'κ', 'χιλ', 'εκατ'};
 
 const _and = 'και';
+const _times = 'φορεσ';
 const _halfWords = {'μισο', 'μιση'};
 
 // Hyphen-minus, Unicode hyphens and dashes, and the minus sign.
@@ -53,10 +54,15 @@ const _minusSigns = {
   'πλην',
 };
 
+// Spoken decimal separators. κόμα is a common misspelling of κόμμα. The digits
+// after them are unclear: δώδεκα κόμμα πέντε can mean 12,05 or 12,50.
+const _spokenSeparators = {'κομμα', 'κομα', 'τελεια'};
+
 // Between two numbers, these make a range, alternative or calculation. η is
 // the normalized form of ή (or).
 const _rangeConnectors = {
   ..._minusSigns,
+  ..._spokenSeparators,
   '+',
   '/',
   '*',
@@ -64,7 +70,9 @@ const _rangeConnectors = {
   'x',
   'χ',
   'επι',
+  _times,
   'συν',
+  'παρα',
   'εωσ',
   'ωσ',
   'μεχρι',
@@ -169,9 +177,36 @@ const _back = 'πισω';
 // Always end a clause. A comma or και can also be inside one.
 const _clauseEnds = {'.', ';', '\u037e', '!', '?', '…', 'αλλα', 'ομωσ'};
 
+// After και, these mean that the amount is higher, as in "5 ευρώ και κάτι".
+const _openEnds = {'κατι', 'ψιλα'};
+
 // Price per unit, as in "5 ευρώ το κιλό", "5 ευρώ ο ένας" or "ανά κιλό".
 const _articles = {'ο', 'η', 'το', 'τον', 'τη', 'την'};
-const _perWords = {'ανα', 'καθε'};
+const _perWords = {
+  'ανα',
+  'καθε',
+  'κατ',
+  'εκαστοσ',
+  'εκαστη',
+  'εκαστο',
+  'εκαστον',
+  'εκαστου',
+};
+
+// Directly before the price of one item, as in "καφέδες από 2 ευρώ".
+const _unitCuesBefore = {
+  'προσ',
+  'απο',
+  'επι',
+  'x',
+  'χ',
+  '×',
+  '*',
+  'των',
+  'στα',
+};
+const _pluralArticles = {'τα', 'οι', 'τισ', 'τουσ'};
+
 const _unitNouns = {
   'κιλο',
   'λιτρο',
@@ -183,16 +218,69 @@ const _unitNouns = {
   'μερα',
   'ημερα',
   'μηνα',
+  'εβδομαδα',
+  'βδομαδα',
+  'χρονο',
 };
-const _unitPronouns = {
-  'ενασ',
-  'εναν',
-  'ενα',
-  'μια',
-  'καθενασ',
-  'καθενα',
-  'καθεμια',
+const _eachPronouns = {'καθενασ', 'καθεναν', 'καθενα', 'καθεμια', 'καθεισ'};
+const _unitPronouns = {'ενασ', 'εναν', 'ενα', 'μια', ..._eachPronouns};
+
+// Price per unit only after an article, as in "5 ευρώ το πακέτο".
+const _containerNouns = {
+  'πακετο',
+  'κουτι',
+  'κουτακι',
+  'μπουκαλι',
+  'ποτηρι',
+  'μεριδα',
+  'ζευγαρι',
+  'φορα',
 };
+
+// Can stand between an amount and "each", as in "5 ευρώ για τον καθένα".
+const _eachPrepositions = {'για', 'σε', 'στον', 'στην', 'στο'};
+
+// After an amount and an article, these name a time or the whole purchase, as
+// in "5 ευρώ το πρωί" or "8 ευρώ το σύνολο", and not one of several items.
+const _notItemNouns = {
+  'πρωι',
+  'μεσημερι',
+  'απογευμα',
+  'βραδυ',
+  'νυχτα',
+  'δευτερα',
+  'τριτη',
+  'τεταρτη',
+  'πεμπτη',
+  'παρασκευη',
+  'σαββατο',
+  'κυριακη',
+  'περασμενη',
+  'περασμενο',
+  'προηγουμενη',
+  'προηγουμενο',
+  'συνολο',
+  'λογαριασμοσ',
+  'λογαριασμο',
+  'παραγγελια',
+};
+
+// Counted by a number without being something that was bought.
+const _durationNouns = {
+  'ωρεσ',
+  'μερεσ',
+  'ημερεσ',
+  'εβδομαδεσ',
+  'βδομαδεσ',
+  'μηνεσ',
+  'χρονια',
+  _times,
+};
+
+final _monthName = RegExp(
+  '^(ιανουαρ|γεναρ|φεβρουαρ|φλεβαρ|μαρτ|απριλ|μα[ϊι]ο|ιουν|ιουλ|αυγουστ|'
+  'σεπτεμβρ|οκτωβρ|νοεμβρ|δεκεμβρ)',
+);
 
 // One or two words directly before the number.
 const _timeCuesBefore = {
@@ -270,11 +358,14 @@ final _currencySymbol = RegExp(r'^\p{Sc}', unicode: true);
 ///
 /// **Context.** A readable amount is only ambiguous if nearby words suggest a
 /// negated payment, incoming money or a unit price, as in "δεν πλήρωσα",
-/// "μου επέστρεψαν" and "το κιλό". This is a short word list, not an
-/// understanding of the sentence, so other contexts are not detected.
+/// "μου επέστρεψαν" and "το κιλό". An item after the amount, as in "2 ευρώ τον
+/// καφέ", is a unit price after με or beside several items. This is a short word
+/// list, not an understanding of the sentence, so other contexts are not
+/// detected.
 ///
 /// **Invalid expressions.** Zero, negative and out-of-range amounts, digit
-/// grouping, suffixes such as `5k`, extra decimals, ranges, calculations,
+/// grouping, suffixes such as `5k`, extra decimals, spoken decimal separators
+/// such as `12 κόμμα 50`, ranges, calculations,
 /// incompatible fractions and other currencies are invalid. So is an amount with
 /// an unexplained number beside it, because reading only part of an expression
 /// could give a wrong value.
@@ -643,6 +734,8 @@ final class _AmountScanner {
   /// Whether the words around an amount suggest that it was not simply paid.
   bool _isDoubtful(int start, int end) =>
       _isUnitPrice(start, end) ||
+      _isItemPrice(start, end) ||
+      _isPartial(end) ||
       _isIncomingOrNegated(start, end) ||
       _word(_skipFillersBefore(start)) == _back ||
       _word(end) == _back;
@@ -656,12 +749,113 @@ final class _AmountScanner {
         next == '/' ||
         (_articles.contains(next) &&
             (_unitNouns.contains(afterNext) ||
+                _containerNouns.contains(afterNext) ||
                 _unitPronouns.contains(afterNext) ||
                 _perWords.contains(afterNext))) ||
-        beforeStart == 'προσ' ||
+        _isForEach(end) ||
+        // As in "2 ευρώ τα 100 γραμμάρια".
+        (_pluralArticles.contains(next) && _numberFrom.containsKey(end + 1)) ||
+        _unitCuesBefore.contains(_word(_skipFillersBefore(start))) ||
+        // As in "δέκα από τα 50 ευρώ".
+        (beforeStart == 'τα' && _word(start - 2) == 'απο') ||
         _perWords.contains(_word(start - 2)) ||
+        // As in "κάθε καφές κάνει 2 ευρώ", but not "κάθε πρωί πλήρωσα 2 ευρώ".
+        (_perWords.contains(_word(start - 3)) &&
+            !_notItemNouns.contains(_word(start - 2))) ||
         (_articles.contains(_word(start - 2)) &&
             _unitNouns.contains(beforeStart));
+  }
+
+  /// Whether "each" follows, as in "5 ευρώ καθένας" or "5 ευρώ για τον καθένα".
+  bool _isForEach(int end) {
+    var index = end;
+    if (_eachPrepositions.contains(_word(index))) index++;
+    if (_perWords.contains(_word(index))) return true;
+    if (_articles.contains(_word(index))) index++;
+    return _eachPronouns.contains(_word(index));
+  }
+
+  /// Whether the amount may be the price of one of several items.
+  ///
+  /// As in "καφέδες με 2 ευρώ τον καφέ". An item alone is not enough, because
+  /// "πλήρωσα 5 ευρώ το ταξί" is a complete payment.
+  bool _isItemPrice(int start, int end) {
+    final item = _word(end + 1);
+    if (!_articles.contains(_word(end)) ||
+        !_isNoun(end + 1) ||
+        _notItemNouns.contains(item) ||
+        _monthName.hasMatch(item!)) {
+      return false;
+    }
+    return _word(_skipFillersBefore(start)) == 'με' ||
+        _hasCountBefore(start) ||
+        _hasCountAfter(end + 2) ||
+        _hasPluralOf(item, start, end);
+  }
+
+  /// Whether the same sentence counts at least two of something before [start].
+  bool _hasCountBefore(int start) {
+    for (var i = start - 1; i >= 0; i--) {
+      if (_clauseEnds.contains(_word(i))) return false;
+      final number = _numberFrom[i];
+      if (number == null || !number.isWhole || number.units < 2) continue;
+      final counted = number.endToken;
+      if (_isNoun(counted) &&
+          !_isCurrency(counted) &&
+          !_paymentVerbs.contains(_word(counted)) &&
+          !_durationNouns.contains(_word(counted)) &&
+          !_monthName.hasMatch(_word(counted)!)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether a verb is followed by a count on its own after token [index], as
+  /// in "2 ευρώ ο καφές και πήραμε τέσσερις".
+  bool _hasCountAfter(int index) {
+    for (var i = index; i < _tokens.length; i++) {
+      if (_clauseEnds.contains(_word(i))) return false;
+      final number = _numberFrom[i];
+      if (number != null &&
+          number.isWhole &&
+          number.units >= 2 &&
+          _isNoun(i - 1) &&
+          !_isWord(number.endToken)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether the transcript also has the plural of [item], as in καφέδες for
+  /// καφέ. Exact forms only, so that καφετέρια is not taken for a plural.
+  bool _hasPluralOf(String item, int start, int end) {
+    if (item.length < 4) return false;
+    final base = _withoutSigma(item);
+    final stem = base.substring(0, base.length - 1);
+    final plurals = {
+      for (final ending in ['εσ', 'α', 'οι', 'ουσ']) '$stem$ending',
+      for (final ending in ['α', 'δεσ', 'τα']) '$base$ending',
+    };
+    for (var i = 0; i < _tokens.length; i++) {
+      if (i >= start && i <= end + 1) continue;
+      final word = _word(i)!;
+      // καφές is καφέ in another case, not a plural.
+      if (plurals.contains(word) && _withoutSigma(word) != base) return true;
+    }
+    return false;
+  }
+
+  static String _withoutSigma(String word) =>
+      word.endsWith('σ') ? word.substring(0, word.length - 1) : word;
+
+  /// Whether the words after the amount say that the total is higher, as in
+  /// "5 ευρώ και κάτι" or "5 ευρώ δύο φορές".
+  bool _isPartial(int end) {
+    final next = _numberFrom[end];
+    return (_word(end) == _and && _openEnds.contains(_word(end + 1))) ||
+        (next != null && _word(next.endToken) == _times);
   }
 
   bool _isIncomingOrNegated(int start, int end) {
