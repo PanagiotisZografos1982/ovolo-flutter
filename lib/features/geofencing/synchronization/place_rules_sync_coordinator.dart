@@ -6,14 +6,13 @@ import '../domain/geofence_region.dart';
 import '../domain/geofence_region_changes.dart';
 import 'place_rule_region_mapper.dart';
 
-/// Lifecycle and authority status of [PlaceRulesSyncCoordinator].
+/// Lifecycle and authority status of PlaceRulesSyncCoordinator.
 enum PlaceRulesSyncState { idle, busy, ready, unavailable, closed }
 
 /// Immutable verified snapshot of authoritative place rules, enabled geofence
-/// regions, and per-region continuity generations.
-///
+/// regions, and per region continuity generations.
 /// [revision] is an in-memory publication token, not a database version,
-/// timestamp, or persistent identifier. Each value in [regionGenerations]
+/// timestamp, or persistent identifier. Each value in regionGenerations
 /// identifies one continuous verified activation of that rule's geometry within
 /// the coordinator's lifetime and does not represent a physical visit.
 final class PlaceRulesSnapshot {
